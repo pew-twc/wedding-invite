@@ -41,8 +41,18 @@ html,body{margin:0;height:100%;background:#0b0626;overflow:hidden;touch-action:m
 #archBox img{left:0;top:0;width:744px;height:583px;transform:translateY(102%)}
 #heart{opacity:0}
 .mini{position:absolute;width:22px;height:19px;image-rendering:pixelated;pointer-events:none}
-#date{position:absolute;left:666px;top:73px;width:333px;height:263px;image-rendering:pixelated;opacity:0;transform-origin:50% 100%}
-#quest{position:absolute;left:199px;width:603px;height:169px;opacity:0}
+#mapLink{position:absolute;left:666px;top:73px;width:333px;height:263px;pointer-events:none;transition:transform .15s;-webkit-tap-highlight-color:transparent}
+#mapLink.live{pointer-events:auto;cursor:pointer}
+#mapLink.live:hover{transform:scale(1.04)}#mapLink.live:active{transform:scale(.97)}
+#mapLink:focus-visible{outline:6px solid #fff;outline-offset:4px}
+#date{position:absolute;left:0;top:0;width:333px;height:263px;image-rendering:pixelated;opacity:0;transform-origin:50% 100%}
+/* 'Open Maps' nudge: a little tan speech bubble pointing up at the date panel (sizes in card units) */
+#nudge{position:absolute;left:50%;top:calc(100% + 34px);white-space:nowrap;padding:6px 24px 12px;border:6px solid #5b2b2a;border-radius:8px;background:#ffd787;color:#221122;box-shadow:inset -6px -6px 0 #dd9454,0 6px 0 #5b2b2a;font:600 42px/1 "Pixelify Sans",ui-rounded,system-ui,sans-serif;opacity:0;transform:translate(-50%,20px);transition:opacity .4s,transform .4s}
+#nudge::before{content:"";position:absolute;left:50%;top:-30px;margin-left:-18px;border:18px solid transparent;border-bottom:18px solid #5b2b2a;border-top:0}
+#nudge::after{content:"";position:absolute;left:50%;top:-20px;margin-left:-12px;border:12px solid transparent;border-bottom:14px solid #ffd787;border-top:0}
+#nudge.on{opacity:1;transform:translate(-50%,0);animation:bob 1.2s ease-in-out .4s infinite}
+@keyframes bob{50%{transform:translate(-50%,-10px)}}
+#quest{position:absolute;opacity:0}
 .l img#title,.l img#quest{image-rendering:auto}
 .hrt{color:#d3330f}
 #ctrls{position:fixed;z-index:5;display:flex;gap:10px}
@@ -55,19 +65,19 @@ html,body{margin:0;height:100%;background:#0b0626;overflow:hidden;touch-action:m
 #sound[aria-pressed=false]{opacity:.75}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (prefers-reduced-motion:reduce){.l img.cl,.tw,.bf,.bf i,#start{animation:none}}
+@media (prefers-reduced-motion:reduce){.l img.cl,.tw,.bf,.bf i,#start,#nudge.on{animation:none}}
 </style>
 </head>
 <body>
 <p class="sr">You are invited to the wedding of Fardin and Naseeha, January 2, 6:00 pm, at Banani DOHS.</p>
-<div id="view"><div id="stage" aria-hidden="true">
-  <div class="l" id="sky"><img id="bg" src="assets/bg.jpg" alt=""><div id="stars"></div></div>
-  <div class="l" id="clouds1"></div>
-  <div class="l" id="clouds2"></div>
-  <div class="l" id="farm"></div>
-  <div class="l" id="front"></div>
-  <div class="l" id="ui1"><img id="title" src="assets/title.png" alt=""><div id="hearts"></div></div>
-  <div class="l" id="hud"><canvas id="date" width="71" height="56"></canvas><img id="quest" src="assets/quest.png" alt=""></div>
+<div id="view"><div id="stage">
+  <div class="l" id="sky" aria-hidden="true"><img id="bg" src="assets/bg.jpg" alt=""><div id="stars"></div></div>
+  <div class="l" id="clouds1" aria-hidden="true"></div>
+  <div class="l" id="clouds2" aria-hidden="true"></div>
+  <div class="l" id="farm" aria-hidden="true"></div>
+  <div class="l" id="front" aria-hidden="true"></div>
+  <div class="l" id="ui1" aria-hidden="true"><img id="title" src="assets/title.png" alt=""><div id="hearts"></div></div>
+  <div class="l" id="hud"><a id="mapLink" href="https://maps.app.goo.gl/xYh2iVFEqxyLNarb9" target="_blank" rel="noopener" aria-label="January 2, 6:00 pm at Banani DOHS. Open in Google Maps" tabindex="-1"><canvas id="date" width="71" height="56" aria-hidden="true"></canvas><span id="nudge" aria-hidden="true">Open Maps</span></a><img id="quest" src="assets/quest.png" alt="" aria-hidden="true"></div>
 </div></div>
 <button id="start" class="btn" type="button"><span class="hrt">&#9829;</span> Tap to open</button>
 <div id="ctrls"><button id="sound" class="btn" type="button" aria-pressed="true" hidden>&#9835; On</button><button id="replay" class="btn" type="button">&#8635; Replay</button></div>
@@ -237,7 +247,11 @@ function size() {
   Object.assign($('#title').style, {left: '135px', top: 438 + mid + 'px', width: '716px', height: '86px'});
   Object.assign(heartsEl.style, {position: 'absolute', left: '247px', top: 563 + mid + 'px'});
   // quest box: centred in the grass between the couple's feet (y 1325) and the bottom of the screen
-  $('#quest').style.top = Math.min(H - 172, (top0 + 1325 + H) / 2 - 85) + 'px';
+  // quest box: as big as the grass below the couple's feet (y 1325) allows, centred in it
+  const space = H - (top0 + 1325), grow = Math.min(1, Math.max(0, (space - 84) / (280 - 84)));
+  const qw = 603 + (860 - 603) * grow, qh = qw * 111 / 396;
+  Object.assign($('#quest').style, {width: qw + 'px', height: qh + 'px', left: 500 - qw / 2 + 'px',
+    top: Math.min(H - qh - 3, (top0 + 1325 + H) / 2 - qh / 2) + 'px'});
   const c = $('#ctrls').style; c.left = Math.max(12, left + 14 * k) + 'px'; c.top = Math.max(12, top + 14 * k) + 'px';
   const b = $('#start').style; b.left = left + 495 * k + 'px'; b.top = top + (563 + mid + 110) * k + 'px';
 }
@@ -302,6 +316,7 @@ function reset() {
   fulls.forEach(f => f.classList.remove('on'));
   for (const el of ['#date', '#quest', '#heart', '#arch']) $(el).getAnimations().forEach(a => a.cancel());
   clearInterval(miniTimer); $('#replay').classList.remove('on');
+  $('#mapLink').classList.remove('live'); $('#mapLink').tabIndex = -1; $('#nudge').classList.remove('on');
 }
 
 async function play() {
@@ -334,6 +349,7 @@ async function play() {
     {opacity: 1, transform: 'translateY(0) scale(1.07,.93) rotate(0)', offset: .8},
     {opacity: 1, transform: 'none'}], {duration: reduce ? 1 : 950, easing: 'ease-out'});
   reelT0 = performance.now() - (reduce ? 1e5 : 0);
+  $('#mapLink').classList.add('live'); $('#mapLink').tabIndex = 0;
   await wait(reduce ? 0 : 1500);
   // Scene 4: wedding arch rises out of the ground
   await anim($('#arch'), [{transform: 'translateY(102%)'}, {transform: 'translateY(-5%)', offset: .7}, {transform: 'translateY(0)'}],
@@ -344,6 +360,7 @@ async function play() {
     {duration: reduce ? 1 : 750, easing: 'cubic-bezier(.2,.9,.3,1)'});
   await wait(reduce ? 0 : 1200);
   $('#replay').classList.add('on');
+  $('#nudge').classList.add('on');
 }
 
 // ---------- music ----------
