@@ -77,7 +77,7 @@ html,body{margin:0;height:100%;background:#0b0626;overflow:hidden;touch-action:m
   <div class="l" id="farm" aria-hidden="true"></div>
   <div class="l" id="front" aria-hidden="true"></div>
   <div class="l" id="ui1" aria-hidden="true"><img id="title" src="assets/title.png" alt=""><div id="hearts"></div></div>
-  <div class="l" id="hud"><a id="mapLink" href="https://maps.app.goo.gl/xYh2iVFEqxyLNarb9" target="_blank" rel="noopener" aria-label="January 2, 6:00 pm at Banani DOHS. Open in Google Maps" tabindex="-1"><canvas id="date" width="71" height="56" aria-hidden="true"></canvas><span id="nudge" aria-hidden="true">Open Maps</span></a><img id="quest" src="assets/quest.png" alt="" aria-hidden="true"></div>
+  <div class="l" id="hud"><a id="mapLink" href="https://maps.app.goo.gl/xYh2iVFEqxyLNarb9" target="_blank" rel="noopener" aria-label="January 2, 6:00 pm at Banani DOHS. Open in Google Maps" tabindex="-1"><canvas id="date" width="568" height="448" aria-hidden="true"></canvas><span id="nudge" aria-hidden="true">Open Maps</span></a><img id="quest" src="assets/quest.png" alt="" aria-hidden="true"></div>
 </div></div>
 <button id="start" class="btn" type="button"><span class="hrt">&#9829;</span> Tap to open</button>
 <div id="ctrls"><button id="sound" class="btn" type="button" aria-pressed="true" hidden>&#9835; On</button><button id="replay" class="btn" type="button">&#8635; Replay</button></div>
@@ -181,7 +181,29 @@ const G = {"g7":{"J":[".###","...#","...#","...#","...#","#..#",".##.","...."],"
   "layout":{"date":{"top":5,"clip":[27,5,66,14],"lh":10,"chars":[["J",34],["a",39],["n",44],[".",49],["2",54]]},"time":{"top":28,"clip":[27,28,66,36],"lh":10,"chars":[["6",32],[":",37],["0",39],["0",44],["p",52],["m",57]]},"loc":{"top":46,"clip":[22,46,67,52],"lh":7,"chars":[["B",23],["A",27],["N",31],["A",36],["N",40],["I",45],["D",49],["O",53],["H",57],["S",61]]}}};
 const DIG = '0123456789'.split(''), LOW = ['J', 'a', 'n', 'm', 'p'], CAPS = Object.keys(G.g5);
 const cv = $('#date'), cx = cv.getContext('2d');
-const blank = new Image(); blank.src = A('date_blank');
+const blank = new Image(); blank.src = A('date_blank');   // 8x the native 71x56 panel
+const handImg = new Image(); handImg.src = A('hand');      // the clock hand, native pixels, top-left at (5,14)
+const hubImg = new Image(); hubImg.src = A('hub');         // the hub it turns on, at (19,18)
+const maskImg = new Image(); maskImg.src = A('dial_mask'); // the dial window the hand stays inside
+const hc = document.createElement('canvas'); hc.width = 568; hc.height = 448; const hcx = hc.getContext('2d');
+// hand pivot, and how far it is turned back from evening (as drawn) to point at the sun (day)
+const PIV = [21, 20], ang = (x, y) => Math.atan2(y - PIV[1], x - PIV[0]);
+let HAND_FROM = ang(12.5, 28.5) - ang(5.5, 15);
+HAND_FROM = Math.atan2(Math.sin(HAND_FROM), Math.cos(HAND_FROM));
+function drawHand(now) {
+  if (!handImg.naturalWidth || !maskImg.naturalWidth) return;
+  // turns from day to evening while the reels roll, with a small cartoon overshoot
+  const t = reelT0 === null ? 0 : Math.min(1, Math.max(0, (now - reelT0 - 150) / 1900));
+  const a = HAND_FROM * (1 - backOut(t));
+  hcx.setTransform(1, 0, 0, 1, 0, 0); hcx.clearRect(0, 0, 568, 448); hcx.imageSmoothingEnabled = false;
+  hcx.globalCompositeOperation = 'source-over';
+  hcx.setTransform(8, 0, 0, 8, 0, 0); hcx.translate(PIV[0], PIV[1]); hcx.rotate(a);
+  hcx.drawImage(handImg, 5 - PIV[0], 14 - PIV[1]);
+  hcx.setTransform(1, 0, 0, 1, 0, 0); hcx.globalCompositeOperation = 'destination-in';
+  hcx.drawImage(maskImg, 0, 0, 568, 448); hcx.globalCompositeOperation = 'source-over';
+  cx.drawImage(hc, 0, 0);
+  if (hubImg.naturalWidth) cx.drawImage(hubImg, 19 * 8, 18 * 8, 32, 32);
+}
 let reels = [];
 function makeReels() {
   reels = [];
@@ -212,8 +234,11 @@ function drawGlyph(set, ch, x, y) {
 }
 let reelT0 = null;
 function drawDate(now) {
-  cx.clearRect(0, 0, 71, 56);
-  if (blank.complete) cx.drawImage(blank, 0, 0);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
+  cx.clearRect(0, 0, 568, 448);
+  if (blank.naturalWidth) cx.drawImage(blank, 0, 0);
+  drawHand(now);
+  cx.setTransform(8, 0, 0, 8, 0, 0);   // the reels below work on the native 71x56 grid
   for (const R of reels) {
     let pos = 0;
     if (reelT0 !== null) pos = R.spins * backOut(Math.min(1, Math.max(0, (now - reelT0 - R.start) / R.dur)));
@@ -292,7 +317,7 @@ function frame(now) {
 
 // ---------- loading ----------
 const ALL = ['bg.jpg', ...new Set([...FARM, ...FRONT].filter(Array.isArray).map(i => i[0] + '.png')),
-  'title.png', ...CLOUD_PX.map((c, i) => `cloud${i}.png`), 'grass.png', 'heart_full.png', 'heart_empty.png', 'butterfly_sheet.png', 'cat_sheet.png', 'arch.png', 'quest.png', 'date_blank.png'];
+  'title.png', ...CLOUD_PX.map((c, i) => `cloud${i}.png`), 'grass.png', 'heart_full.png', 'heart_empty.png', 'butterfly_sheet.png', 'cat_sheet.png', 'arch.png', 'quest.png', 'date_blank.png', 'hand.png', 'hub.png', 'dial_mask.png'];
 const load = src => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = 'assets/' + src; });
 let loaded = 0;
 const loading = Promise.all(ALL.map(s => load(s).then(() => loaded++)));

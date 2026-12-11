@@ -4,7 +4,7 @@ Run with the project venv:  .venv/bin/python invite/build_assets.py
 """
 import json, os
 from collections import Counter
-from PIL import Image, ImageSequence
+from PIL import Image, ImageDraw, ImageSequence
 
 SRC = '/Users/macbookairm2/Desktop/Asset/'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
@@ -223,19 +223,73 @@ report['cat_png_solid_bbox'] = Image.eval(cat_png.getchannel('A'), lambda a: 255
 report['cat_frames'] = len(cframes)
 report['cat_durations'] = sorted(set(f.info.get('duration') for f in ImageSequence.Iterator(cg)))
 
-# ---- date panel: native 71x56, clear the text, export glyphs ----
-date = Image.open(SRC + 'Scene 3/Date.png').convert('RGBA').resize((71, 56), Image.NEAREST)
+# ---- date panel ('Date:clock.png' is a 16x upscale of 71x56; the ring icon has half pixels) ----
+# date_blank.png is drawn at 8x (568x448) so the ring keeps its detail; text and the clock hand
+# are cleared from it and drawn live in the page (rolling reels, turning hand)
+big = Image.open(SRC + 'Scene 3/Date:clock.png').convert('RGBA')
+date = big.resize((71, 56), Image.NEAREST)
+R = 8
+blank = big.resize((71 * R, 56 * R), Image.NEAREST)
+bd = ImageDraw.Draw(blank)
+def setpx(x, y, c):
+    bd.rectangle([x * R, y * R, x * R + R - 1, y * R + R - 1], fill=c)
 INK, SH = (34, 17, 34), (221, 148, 84)
-blank = date.copy()
-px = blank.load()
+px = date.load()
 for (y0, y1, x0, x1) in [(5, 13, 22, 67), (28, 35, 22, 67), (46, 51, 21, 68)]:
     for y in range(y0, y1 + 1):
         row = Counter(px[x, y] for x in range(x0, x1) if px[x, y][:3] not in (INK, SH))
         fill = row.most_common(1)[0][0]
         for x in range(x0, x1):
             if px[x, y][:3] in (INK, SH):
-                px[x, y] = fill
+                setpx(x, y, fill)
+# clock hand: the arrow pixels (rows 14-19), cut out into hand.png
+HAND = {(34, 17, 34)}
+hand_cols = {(0xf2, 0xaf, 0x01), (0xb1, 0x4e, 0x05), (0xfd, 0xe7, 0x56), (0xf7, 0xba, 0x00), (0x5b, 0x2b, 0x2a), (0xff, 0xfe, 0x80), (0xdd, 0xa2, 0x07)}
+hand = Image.new('RGBA', (71, 56), (0, 0, 0, 0))
+for y in range(14, 20):
+    for x in range(5, 19):
+        if px[x, y][:3] in hand_cols:
+            hand.putpixel((x, y), px[x, y])
+hb = hand.getbbox()
+save(hand.crop(hb), 'hand.png')
+report['hand_bbox'] = hb
+# sky behind the hand, continued from the rows around it (the moon's bottom edge mirrors its top)
+B, P, O, C = (0x84, 0xc1, 0xff), (0x9b, 0xb6, 0xef), (0xb1, 0xaf, 0xa9), (0x96, 0xd5, 0xff)
+under = {14: [B] * 4 + [P] * 2 + [O] * 2,          # x5..12
+         15: [B] * 8,                               # x5..12
+         16: [B] * 8 + [P],                         # x7..15
+         17: [B] * 9 + [P],                         # x8..17
+         18: [B] * 9 + [P],                         # x9..18
+         19: [C] * 8 + [B]}                         # x10..18
+starts = {14: 5, 15: 5, 16: 7, 17: 8, 18: 9, 19: 10}
+for y, cols in under.items():
+    for i, c in enumerate(cols):
+        x = starts[y] + i
+        if hand.getpixel((x, y))[3]:
+            setpx(x, y, c + (255,))
+leftover = [(x, y) for (x, y) in [(x, y) for y in range(14, 20) for x in range(5, 19)] if hand.getpixel((x, y))[3] and blank.getpixel((x * R + 1, y * R + 1))[:3] in hand_cols]
+assert not leftover, leftover
 save(blank, 'date_blank.png')
+# hub the hand turns around (drawn over the hand) and the dial window (the hand is clipped to it)
+save(date.crop((19, 18, 23, 22)), 'hub.png')
+win = Image.new('L', (71, 56), 0)
+frame_cols = {(0x5b, 0x2b, 0x2a), (0xb1, 0x4e, 0x05), (0xdc, 0x7b, 0x05)}
+stack, seen = [(10, 25)], set()
+while stack:
+    x, y = stack.pop()
+    if (x, y) in seen or not (0 <= x < 23 and 0 <= y < 56):
+        continue
+    seen.add((x, y))
+    c = date.getpixel((x, y))[:3]
+    if c in frame_cols and hand.getpixel((x, y))[3] == 0:
+        continue
+    win.putpixel((x, y), 255)
+    stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+win_rgba = Image.new('RGBA', (71, 56), (255, 255, 255, 0)); win_rgba.putalpha(win)
+save(win_rgba, 'dial_mask.png')
+report['dial_window_px'] = len(seen)
+sun = [(x, y) for y in range(22, 36) for x in range(3, 20) if date.getpixel((x, y))[:3] in {(0xff, 0xfe, 0x80), (0xf7, 0xd5, 0x8a), (0xfa, 0xe5, 0x8c)}]
+report['sun_px'] = len(sun)
 
 
 def glyph(x0, x1, top, h):
