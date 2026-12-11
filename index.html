@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fardin & Naseeha wedding invite</title>
+<meta name="claude:search" content="An animated pixel-art wedding invitation in a cosy farm-game style. A row of hearts fills like a loading bar under the title, then the view glides down past the mountains into a farmyard with a cottage, a cat and butterflies, where the couple stands. A date panel drops in with rolling numbers, a wedding arch rises and a quest box appears. Sized like a phone card; one tap opens it and starts the background music, then it plays on its own.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  tender and playful: a cosy farm-game save file opening on the wedding day
+   IDEA   the card behaves like the game's title screen: a heart bar loads, the camera glides into the farm
+   PICTURE the couple's own pixel scene from Canva, layered for parallax, with the HUD date and quest box
+   COLOUR night-sky navy, meadow green, the panels' warm tan and wood brown, heart red as the accent
+   TYPE   the artwork's own pixel lettering; Pixelify Sans only for the buttons
+   LAYOUT one card-shaped stage (105x148) scaled to the screen; tall phones gain sky above and meadow below */
+html,body{margin:0;height:100%;background:#0b0626;overflow:hidden;touch-action:manipulation}
+#stage{position:absolute;left:0;top:0;width:1000px;transform-origin:0 0;overflow:hidden;background:#160846;opacity:0;transition:opacity .6s}
+#stage.on{opacity:1}
+.l{position:absolute;left:0;top:0;width:1000px;will-change:transform}
+.l img,.px{position:absolute;display:block;image-rendering:pixelated;-webkit-user-drag:none;user-select:none}
+#bg{position:absolute;image-rendering:pixelated;max-width:none}
+#grass{position:absolute;left:-90px;top:703px;width:1180px;background:#4c8f2d url(assets/grass.png) 0 0/462px 432px repeat}
+.l img.cl{animation:drift var(--d) ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateX(calc(var(--a) * -1))}to{transform:translateX(var(--a))}}
+.tw{position:absolute;width:15px;height:15px;animation:tw var(--d) ease-in-out infinite;animation-delay:var(--dl)}
+.tw::before,.tw::after{content:"";position:absolute;background:#fff}
+.tw::before{left:6px;top:0;width:3px;height:15px}.tw::after{left:0;top:6px;width:15px;height:3px}
+@keyframes tw{0%,100%{opacity:.15;transform:scale(.5)}50%{opacity:1;transform:scale(1)}}
+#hearts img{position:absolute;top:0;width:44px;height:38px}
+#hearts .f{opacity:0;transform:scale(0)}
+#hearts .f.on{opacity:1;transform:scale(1);transition:transform .35s cubic-bezier(.3,1.8,.5,1),opacity .1s}
+.bf{position:absolute;width:48px;height:37px;animation:wander var(--d) ease-in-out infinite;animation-delay:var(--dl)}
+.bf i{position:absolute;inset:0;background:url(assets/butterfly_sheet.png) 0 0/336px 37px;image-rendering:pixelated;animation:flap .6s steps(6) infinite}
+@keyframes flap{to{background-position-x:-288px}}
+@keyframes wander{0%,100%{transform:translate(0,0)}20%{transform:translate(38px,-30px)}45%{transform:translate(78px,4px)}70%{transform:translate(30px,34px)}85%{transform:translate(-22px,12px)}}
+#cat{background:url(assets/cat_sheet.png) 0 0/3534px 93px;image-rendering:pixelated}
+#archBox{position:absolute;left:151px;top:860px;width:744px;height:467px;overflow:hidden}
+#archBox img{left:0;top:0;width:744px;height:583px;transform:translateY(102%)}
+#heart{opacity:0}
+.mini{position:absolute;width:22px;height:19px;image-rendering:pixelated;pointer-events:none}
+#date{position:absolute;left:666px;top:73px;width:333px;height:263px;image-rendering:pixelated;opacity:0;transform-origin:50% 100%}
+#quest{position:absolute;left:199px;width:603px;height:169px;opacity:0}
+.l img#title,.l img#quest{image-rendering:auto}
+.hrt{color:#d3330f}
+#ctrls{position:fixed;z-index:5;display:flex;gap:10px}
+#start{position:fixed;z-index:6;transform:translateX(-50%);font-size:19px;padding:0 22px 2px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:translateX(-50%) scale(1.06)}}
+#start[hidden],#sound[hidden]{display:none}
+.btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 2px;border:3px solid #5b2b2a;border-radius:4px;background:#ffd787;color:#221122;box-shadow:inset -3px -3px 0 #dd9454,0 3px 0 #5b2b2a;font:600 17px/1 "Pixelify Sans",ui-rounded,system-ui,sans-serif;cursor:pointer}
+#replay{opacity:0;pointer-events:none;transition:opacity .5s}
+#replay.on{opacity:1;pointer-events:auto}
+#sound[aria-pressed=false]{opacity:.75}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){.l img.cl,.tw,.bf,.bf i,#start{animation:none}}
+</style>
+</head>
+<body>
+<p class="sr">You are invited to the wedding of Fardin and Naseeha, January 2, 6:00 pm, at Banani DOHS.</p>
+<div id="stage" aria-hidden="true">
+  <div class="l" id="sky"><img id="bg" src="assets/bg.jpg" alt=""><div id="stars"></div></div>
+  <div class="l" id="clouds1"></div>
+  <div class="l" id="clouds2"></div>
+  <div class="l" id="farm"></div>
+  <div class="l" id="front"></div>
+  <div class="l" id="ui1"><img id="title" src="assets/title.png" alt=""><div id="hearts"></div></div>
+  <div class="l" id="hud"><canvas id="date" width="71" height="56"></canvas><img id="quest" src="assets/quest.png" alt=""></div>
+</div>
+<button id="start" class="btn" type="button"><span class="hrt">&#9829;</span> Tap to open</button>
+<div id="ctrls"><button id="sound" class="btn" type="button" aria-pressed="true" hidden>&#9835; On</button><button id="replay" class="btn" type="button">&#8635; Replay</button></div>
+<audio id="music" src="assets/music.mp3" loop preload="auto"></audio>
+<script>
+{
+const $ = s => document.querySelector(s);
+const A = n => `assets/${n}.png`;
+const CARD_H = 1409, BG_AR = 1920 / 1080;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- scene layout, in Canva card units (1000 x 1409) ----------
+const FARM = [
+  ['sunflower', 629, 962, 84, 84], ['fence', -30, 641, 1066, 110], ['bush2', 891, 647, 76, 195],
+  ['palm', 891, 382, 254, 469], ['house', 222, 356, 511, 504], ['chicken', 400, 297, 78, 78], 'CAT',
+  ['bush1', 698, 647, 164, 160], ['bush3', 629, 754, 165, 160], ['tree1', 103, 474, 175, 367],
+  ['bush3', 100, 718, 167, 160], ['tree1', -27, 596, 159, 332], ['bush4', -21, 839, 160, 164],
+  ['stump', 76, 963, 103, 103], ['mayo', 95, 942, 61, 61], ['poppy', 250, 851, 87, 87],
+  ['beehive', 802, 718, 81, 161], ['well', 863, 770, 176, 275], ['bush2', 824, 919, 76, 195], 'BUTTERFLIES'
+];
+const FRONT = [
+  ['bluejazz', 2, 1057, 87, 87], ['tulip', 234, 1136, 85, 85], ['bluejazz', 754, 1153, 87, 87],
+  ['sunflower', 19, 1265, 84, 84], ['tree2', 876, 1218, 189, 393], ['bush4', 907, 1003, 164, 164],
+  // meadow below the card, only seen on tall phone screens
+  ['sunflower', 150, 1480, 84, 84], ['bluejazz', 850, 1650, 87, 87], ['tulip', 560, 1560, 85, 85],
+  ['poppy', 330, 1660, 87, 87], ['bush1', -40, 1720, 167, 160], ['fairyrose', 700, 1760, 87, 87],
+  ['bluejazz', 70, 1930, 87, 87], ['sunflower', 880, 1980, 84, 84], ['bush3', 830, 2090, 165, 160],
+  ['tulip', 260, 2040, 85, 85], ['poppy', 600, 2130, 87, 87],
+  'ARCH', ['fardin', 313, 1095, 242, 242], ['naseeha', 445, 1087, 263, 263],
+  ['fairyrose', 666, 1331, 87, 87], ['heart', 481, 1100, 48, 36, 'heart']
+];
+// separate clouds cut from cloud.png: [width, height] in px
+const CLOUD_PX = [[102,47],[142,109],[124,66],[53,32],[110,51],[154,118],[135,72],[58,34],[38,30]];
+// where each cloud sits per scene: [piece, x, y] in card units; spaced so they never touch while drifting
+const SKY1 = [[5,130,20],[6,620,40],[1,800,190],[0,-80,190],[3,150,290],[4,-60,340],[7,460,230]];
+const SKY2 = [[1,20,100],[6,470,110],[5,720,250],[3,-10,330],[7,300,260],[2,250,20]];
+const CAT_MS = [150,150,150,150,150,150,150,150,150,150,150,150,500,100,1500,100,100,500,150,150,150,150,150,150,150,150,150,150,150,150,150,150,150,500,100,100,1000,2000];
+
+const img = (src, x, y, w, h, id) => {
+  const e = new Image(); e.onerror = () => { if (!e.dataset.retry) { e.dataset.retry = 1; e.src = A(src) + '?retry'; } };
+  e.src = A(src); e.alt = ''; e.draggable = false;
+  Object.assign(e.style, {left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px'});
+  if (id) e.id = id;
+  return e;
+};
+function fill(layer, list) {
+  const L = $(layer);
+  for (const it of list) {
+    if (it === 'CAT') {
+      const c = document.createElement('div'); c.className = 'px'; c.id = 'cat';
+      Object.assign(c.style, {left: '566px', top: '707px', width: '93px', height: '93px'}); L.append(c);
+    } else if (it === 'BUTTERFLIES') {
+      [[818, 382, '9s', '0s'], [76, 506, '11s', '-4s']].forEach(([x, y, d, dl]) => {
+        const b = document.createElement('div'); b.className = 'bf';
+        b.style.cssText = `left:${x}px;top:${y}px;--d:${d};--dl:${dl}`; b.innerHTML = '<i></i>'; L.append(b);
+      });
+    } else if (it === 'ARCH') {
+      const box = document.createElement('div'); box.id = 'archBox';
+      const a = img('arch', 0, 0, 744, 583, 'arch'); box.append(a); L.append(box);
+    } else L.append(img(...it));
+  }
+}
+const grass = document.createElement('div'); grass.id = 'grass'; $('#farm').append(grass);
+fill('#farm', FARM); fill('#front', FRONT);
+
+function clouds(layer, list, s) {
+  const box = list.map(([n, x, y]) => ({n, x, y, w: CLOUD_PX[n][0] * s, h: CLOUD_PX[n][1] * s}));
+  box.forEach((b, i) => {
+    // drift distance: under half the gap to any cloud level with it, so two clouds can never meet
+    let a = 40;
+    box.forEach((o, j) => {
+      if (i === j || o.y >= b.y + b.h || b.y >= o.y + o.h) return;
+      const gap = o.x >= b.x ? o.x - (b.x + b.w) : b.x - (o.x + o.w);
+      a = Math.min(a, Math.max(0, gap / 2 - 3));
+    });
+    const c = img('cloud' + b.n, b.x, b.y, b.w, b.h); c.className = 'cl';
+    c.style.setProperty('--a', a + 'px'); c.style.setProperty('--d', 10 + (i * 3) % 7 + 's');
+    c.style.animationDelay = -((i * 4) % 9) + 's';
+    $(layer).append(c);
+  });
+}
+clouds('#clouds1', SKY1, 1.6);
+clouds('#clouds2', SKY2, 1.35);
+
+const stars = $('#stars');
+[[90,60],[300,150],[520,40],[700,120],[880,70],[160,260],[420,300],[610,230],[820,300],[960,200],[40,380],[740,400]].forEach(([x, y], i) => {
+  const t = document.createElement('i'); t.className = 'tw';
+  t.style.cssText = `left:${x}px;top:${y}px;--d:${2.4 + (i % 4) * .7}s;--dl:-${(i * .9) % 3}s`; stars.append(t);
+});
+
+const heartsEl = $('#hearts');
+for (let i = 0; i < 10; i++) {
+  const x = i * 50.2;
+  heartsEl.append(img('heart_empty', x, 0, 44, 38));
+  const f = img('heart_full', x, 0, 44, 38); f.className = 'f'; heartsEl.append(f);
+}
+const fulls = [...heartsEl.querySelectorAll('.f')];
+
+// ---------- date panel: native 71x56 canvas with rolling reels ----------
+const G = {"g7":{"J":[".###","...#","...#","...#","...#","#..#",".##.","...."],"a":["....","....",".##.","...#",".###","#..#",".###","...."],"n":["....","....","###.","#..#","#..#","#..#","#..#","...."],".":[".",".",".",".",".",".","#","."],"2":[".##.","#..#","...#","..#.",".#..","#...","####","...."],"6":[".##.","#...","#...","###.","#..#","#..#",".##.","...."],":":[".",".","#",".",".","#",".","."],"0":[".##.","#..#","#..#","#..#","#..#","#..#",".##.","...."],"p":["....","....","###.","#..#","#..#","###.","#...","#..."],"m":[".....",".....","##.#.","#.#.#","#.#.#","#.#.#","#.#.#","....."],"1":[".#..","##..",".#..",".#..",".#..",".#..","###.","...."],"3":[".##.","#..#","...#","..#.","...#","#..#",".##.","...."],"4":["..#.",".##.","#.#.","#.#.","####","..#.","..#.","...."],"5":["####","#...","###.","...#","...#","#..#",".##.","...."],"7":["####","...#","...#","..#.",".#..",".#..",".#..","...."],"8":[".##.","#..#","#..#",".##.","#..#","#..#",".##.","...."],"9":[".##.","#..#","#..#",".###","...#","...#",".##.","...."]},"g5":{"B":["##.","#.#","##.","#.#","##."],"A":[".#.","#.#","###","#.#","#.#"],"N":["#..#","##.#","#.##","#..#","#..#"],"I":["#","#","#","#","#"],"D":["##.","#.#","#.#","#.#","##."],"O":["###","#.#","#.#","#.#","###"],"H":["#.#","#.#","###","#.#","#.#"],"S":[".##","#..",".#.","..#","##."]},
+  "layout":{"date":{"top":5,"clip":[27,5,66,14],"lh":10,"chars":[["J",34],["a",39],["n",44],[".",49],["2",54]]},"time":{"top":28,"clip":[27,28,66,36],"lh":10,"chars":[["6",32],[":",37],["0",39],["0",44],["p",52],["m",57]]},"loc":{"top":46,"clip":[22,46,67,52],"lh":7,"chars":[["B",23],["A",27],["N",31],["A",36],["N",40],["I",45],["D",49],["O",53],["H",57],["S",61]]}}};
+const DIG = '0123456789'.split(''), LOW = ['J', 'a', 'n', 'm', 'p'], CAPS = Object.keys(G.g5);
+const cv = $('#date'), cx = cv.getContext('2d');
+const blank = new Image(); blank.src = A('date_blank');
+let reels = [];
+function makeReels() {
+  reels = [];
+  const add = (plate, i, pool, spins, start, dur) => {
+    const P = G.layout[plate], [ch, x] = P.chars[i];
+    const set = plate === 'loc' ? G.g5 : G.g7, seq = [];
+    let last = ch;
+    for (let k = 0; k < spins + 2; k++) {
+      let g; do g = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && g === last);
+      seq.push(g); last = g;
+    }
+    seq[spins] = ch;
+    reels.push({P, set, x, seq, spins, start, dur});
+  };
+  add('date', 0, LOW, 9, 0, 1300); add('date', 1, LOW, 10, 80, 1450); add('date', 2, LOW, 11, 160, 1600);
+  add('date', 3, ['.'], 0, 0, 1); add('date', 4, DIG, 16, 120, 1900);
+  add('time', 0, DIG, 14, 200, 1700); add('time', 1, [':'], 0, 0, 1); add('time', 2, DIG, 17, 260, 2000);
+  add('time', 3, DIG, 20, 320, 2250); add('time', 4, ['a', 'p'], 7, 360, 2350); add('time', 5, ['m'], 0, 0, 1);
+  G.layout.loc.chars.forEach((c, i) => add('loc', i, CAPS, 8 + i, 300 + i * 70, 1100 + i * 140));
+}
+const backOut = t => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
+function drawGlyph(set, ch, x, y) {
+  const g = set[ch]; if (!g) return;
+  cx.fillStyle = '#dd9454';
+  g.forEach((row, r) => [...row].forEach((v, c) => { if (v === '#') cx.fillRect(x + c - 1, y + r, 1, 2), cx.fillRect(x + c, y + r + 1, 1, 1); }));
+  cx.fillStyle = '#221122';
+  g.forEach((row, r) => [...row].forEach((v, c) => { if (v === '#') cx.fillRect(x + c, y + r, 1, 1); }));
+}
+let reelT0 = null;
+function drawDate(now) {
+  cx.clearRect(0, 0, 71, 56);
+  if (blank.complete) cx.drawImage(blank, 0, 0);
+  for (const R of reels) {
+    let pos = 0;
+    if (reelT0 !== null) pos = R.spins * backOut(Math.min(1, Math.max(0, (now - reelT0 - R.start) / R.dur)));
+    const [x0, y0, x1, y1] = R.P.clip;
+    cx.save(); cx.beginPath(); cx.rect(x0, y0, x1 - x0, y1 - y0); cx.clip();
+    const k = Math.floor(pos);
+    for (const j of [k, k + 1]) {
+      const ch = R.seq[Math.max(0, Math.min(R.seq.length - 1, j))];
+      drawGlyph(R.set, ch, R.x, R.P.top + Math.round((pos - j) * R.P.lh));
+    }
+    cx.restore();
+  }
+}
+
+// ---------- sizing ----------
+let k = 1, H = CARD_H, top0 = 0;
+function size() {
+  const vw = innerWidth, vh = innerHeight;
+  if (vh / vw >= CARD_H / 1000) { k = vw / 1000; H = Math.min(vh / k, 2300); }
+  else { k = vh / CARD_H; H = CARD_H; }
+  top0 = (H - CARD_H) * 0.45;
+  const st = $('#stage'), left = (vw - 1000 * k) / 2, top = (vh - H * k) / 2;
+  Object.assign(st.style, {height: H + 'px', transform: `translate(${left}px,${top}px) scale(${k})`});
+  document.querySelectorAll('.l').forEach(l => l.style.height = H + 'px');
+  grass.style.height = (H - top0 - 703 + 60) + 'px';
+  const mid = (H - CARD_H) / 2;
+  Object.assign($('#title').style, {left: '135px', top: 438 + mid + 'px', width: '716px', height: '86px'});
+  Object.assign(heartsEl.style, {position: 'absolute', left: '247px', top: 563 + mid + 'px'});
+  $('#quest').style.top = (H - 172) + 'px';
+  const c = $('#ctrls').style; c.left = Math.max(12, left + 14 * k) + 'px'; c.top = Math.max(12, top + 14 * k) + 'px';
+  const b = $('#start').style; b.left = left + 495 * k + 'px'; b.top = top + (563 + mid + 110) * k + 'px';
+}
+addEventListener('resize', size); size();
+
+// ---------- frame loop: camera glide (scene 1 -> 2) + pointer parallax ----------
+const S = {p: 0, mx: 0, my: 0, tx: 0, ty: 0};
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !reduce) { S.tx = e.clientX / innerWidth * 2 - 1; S.ty = e.clientY / innerHeight * 2 - 1; } });
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
+const io = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, oc = t => 1 - (1 - t) ** 3;
+const lerp = (a, b, t) => a + (b - a) * t;
+let catI = 0, catNext = 0;
+function frame(now) {
+  S.mx += (S.tx - S.mx) * .06; S.my += (S.ty - S.my) * .06;
+  const p = S.p, e = io(p), mx = S.mx, my = S.my;
+  const tr = (sel, x, y, o) => { const el = $(sel); el.style.transform = `translate(${x}px,${y}px)`; if (o !== undefined) el.style.opacity = o; };
+  // sky photo: cover the whole stage in scene 1, settle to Canva's framing in scene 2
+  const w1 = H * BG_AR, r1 = [(1000 - w1) / 2, 0, w1, H], r2 = [-391, top0 - 6, 1995, 1122];
+  const b = $('#bg').style, R = r1.map((v, i) => lerp(v, r2[i], e));
+  b.left = R[0] + 'px'; b.top = R[1] + 'px'; b.width = R[2] + 'px'; b.height = R[3] + 'px';
+  tr('#sky', mx * -6, my * -4);
+  tr('#clouds1', mx * -10, -e * H * .55 + my * -6, 1 - seg(p, .1, .45));
+  tr('#clouds2', mx * -10, top0 + (1 - oc(p)) * H * .3 + my * -6, seg(p, .5, 1));
+  tr('#ui1', 0, -io(seg(p, 0, .6)) * H * .9, 1 - seg(p, .05, .45));
+  tr('#farm', mx * -14, top0 + (1 - oc(seg(p, .12, 1))) * H + my * -8);
+  tr('#front', mx * -22, top0 + (1 - oc(seg(p, .2, 1))) * H * 1.4 + my * -12);
+  if (now >= catNext) { catI = (catI + 1) % CAT_MS.length; catNext = now + CAT_MS[catI]; $('#cat').style.backgroundPositionX = -catI * 93 + 'px'; }
+  drawDate(now);
+  requestAnimationFrame(frame);
+}
+
+// ---------- loading ----------
+const ALL = ['bg.jpg', ...new Set([...FARM, ...FRONT].filter(Array.isArray).map(i => i[0] + '.png')),
+  'title.png', ...CLOUD_PX.map((c, i) => `cloud${i}.png`), 'grass.png', 'heart_full.png', 'heart_empty.png', 'butterfly_sheet.png', 'cat_sheet.png', 'arch.png', 'quest.png', 'date_blank.png'];
+const load = src => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = 'assets/' + src; });
+let loaded = 0;
+const loading = Promise.all(ALL.map(s => load(s).then(() => loaded++)));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const anim = (el, kf, o) => el.animate(kf, Object.assign({fill: 'forwards'}, o)).finished;
+function tween(ms, fn) {
+  return new Promise(res => { const t0 = performance.now(); const step = t => { const v = Math.min(1, (t - t0) / ms); fn(v); v < 1 ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); });
+}
+
+let miniTimer = null;
+function miniHeart() {
+  const h = img('heart_full', 483 + Math.random() * 14, 1090, 22, 19); h.className = 'mini';
+  $('#front').append(h);
+  const dx = (Math.random() - .5) * 70;
+  h.animate([{transform: 'translate(0,0) scale(.4)', opacity: 0}, {opacity: 1, offset: .2}, {transform: `translate(${dx}px,-150px) scale(1)`, opacity: 0}],
+    {duration: 1800, easing: 'ease-out'}).finished.then(() => h.remove());
+}
+
+function reset() {
+  S.p = 0; reelT0 = null; makeReels();
+  fulls.forEach(f => f.classList.remove('on'));
+  for (const el of ['#date', '#quest', '#heart', '#arch']) $(el).getAnimations().forEach(a => a.cancel());
+  clearInterval(miniTimer); $('#replay').classList.remove('on');
+}
+
+async function play() {
+  reset();
+  // Scene 1: hearts fill up like a loading bar
+  const t0 = performance.now(), MIN = reduce ? 600 : 3400;
+  await new Promise(res => {
+    const tick = () => {
+      const f = Math.min(loaded / ALL.length, (performance.now() - t0) / MIN);
+      const n = Math.floor(f * 10 + 1e-6);
+      fulls.forEach((h, i) => h.classList.toggle('on', i < n));
+      n >= 10 ? res() : requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  await loading; await wait(reduce ? 0 : 650);
+  // Scene 1 -> 2: camera glides down into the farm
+  if (reduce) S.p = 1; else await tween(2900, v => S.p = v);
+  await wait(reduce ? 0 : 450);
+  // Scene 3: heart between the couple, date panel drops in and its reels roll
+  const heart = $('#heart');
+  const h1 = anim(heart, [{opacity: 0, transform: 'translateY(60px) scale(0)'}, {opacity: 1, transform: 'translateY(-26px) scale(1.4)', offset: .6}, {opacity: 1, transform: 'translateY(0) scale(1)'}],
+    {duration: reduce ? 1 : 800, easing: 'cubic-bezier(.2,.8,.3,1)'});
+  h1.then(() => { if (!reduce) { heart.animate([{transform: 'translateY(0)'}, {transform: 'translateY(-8px)'}], {duration: 1100, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out', composite: 'add'}); miniHeart(); miniTimer = setInterval(miniHeart, 1500); } });
+  await wait(reduce ? 0 : 300);
+  await anim($('#date'), [
+    {opacity: 0, transform: 'translateY(-480px) scale(.7,1.35) rotate(-6deg)'},
+    {opacity: 1, transform: 'translateY(0) scale(1.22,.74) rotate(0)', offset: .42},
+    {opacity: 1, transform: 'translateY(-46px) scale(.9,1.12) rotate(2deg)', offset: .62},
+    {opacity: 1, transform: 'translateY(0) scale(1.07,.93) rotate(0)', offset: .8},
+    {opacity: 1, transform: 'none'}], {duration: reduce ? 1 : 950, easing: 'ease-out'});
+  reelT0 = performance.now() - (reduce ? 1e5 : 0);
+  await wait(reduce ? 0 : 2900);
+  // Scene 4: wedding arch rises out of the ground
+  await anim($('#arch'), [{transform: 'translateY(102%)'}, {transform: 'translateY(-5%)', offset: .7}, {transform: 'translateY(0)'}],
+    {duration: reduce ? 1 : 900, easing: 'cubic-bezier(.25,.9,.35,1)'});
+  await wait(reduce ? 0 : 250);
+  // Scene 5: the quest prompt
+  await anim($('#quest'), [{opacity: 0, transform: 'translateY(240px)'}, {opacity: 1, transform: 'translateY(-18px)', offset: .7}, {opacity: 1, transform: 'translateY(0)'}],
+    {duration: reduce ? 1 : 750, easing: 'cubic-bezier(.2,.9,.3,1)'});
+  await wait(reduce ? 0 : 1200);
+  $('#replay').classList.add('on');
+}
+
+// ---------- music ----------
+const music = $('#music'), sound = $('#sound');
+let musicOn = true;
+music.volume = .7;
+const startMusic = () => { if (musicOn) music.play().catch(() => {}); };
+sound.addEventListener('click', () => {
+  musicOn = !musicOn; sound.setAttribute('aria-pressed', musicOn);
+  sound.innerHTML = musicOn ? '&#9835; On' : '&#9835; Off';
+  musicOn ? startMusic() : music.pause();
+});
+document.addEventListener('visibilitychange', () => document.hidden ? music.pause() : startMusic());
+
+$('#replay').addEventListener('click', () => { music.currentTime = 0; startMusic(); play(); });
+$('#start').addEventListener('click', () => {
+  $('#start').hidden = true; sound.hidden = false;
+  startMusic(); play();
+});
+reset();
+load('bg.jpg').then(() => Promise.all(['title.png', 'heart_full.png', 'heart_empty.png', ...SKY1.map(c => `cloud${c[0]}.png`)].map(load))).then(() => {
+  $('#stage').classList.add('on'); requestAnimationFrame(frame);
+});
+}
+</script>
+</body>
+</html>
