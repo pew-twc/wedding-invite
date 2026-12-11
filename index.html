@@ -16,7 +16,8 @@
    TYPE   the artwork's own pixel lettering; Pixelify Sans only for the buttons
    LAYOUT one card-shaped stage (105x148) scaled to the screen; tall phones gain sky above and meadow below */
 html,body{margin:0;height:100%;background:#0b0626;overflow:hidden;touch-action:manipulation}
-#stage{position:absolute;left:0;top:0;width:1000px;transform-origin:0 0;overflow:hidden;background:#160846;opacity:0;transition:opacity .6s}
+#view{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1000px;transform:scale(.01);transform-origin:0 0;overflow:hidden;background:#160846;opacity:0;transition:opacity .6s}
 #stage.on{opacity:1}
 .l{position:absolute;left:0;top:0;width:1000px;will-change:transform}
 .l img,.px{position:absolute;display:block;image-rendering:pixelated;-webkit-user-drag:none;user-select:none}
@@ -48,7 +49,7 @@ html,body{margin:0;height:100%;background:#0b0626;overflow:hidden;touch-action:m
 #start{position:fixed;z-index:6;transform:translateX(-50%);font-size:19px;padding:0 22px 2px;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{transform:translateX(-50%) scale(1.06)}}
 #start[hidden],#sound[hidden]{display:none}
-.btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 2px;border:3px solid #5b2b2a;border-radius:4px;background:#ffd787;color:#221122;box-shadow:inset -3px -3px 0 #dd9454,0 3px 0 #5b2b2a;font:600 17px/1 "Pixelify Sans",ui-rounded,system-ui,sans-serif;cursor:pointer}
+.btn{display:flex;white-space:nowrap;align-items:center;gap:8px;min-height:44px;padding:0 16px 2px;border:3px solid #5b2b2a;border-radius:4px;background:#ffd787;color:#221122;box-shadow:inset -3px -3px 0 #dd9454,0 3px 0 #5b2b2a;font:600 17px/1 "Pixelify Sans",ui-rounded,system-ui,sans-serif;cursor:pointer}
 #replay{opacity:0;pointer-events:none;transition:opacity .5s}
 #replay.on{opacity:1;pointer-events:auto}
 #sound[aria-pressed=false]{opacity:.75}
@@ -59,7 +60,7 @@ html,body{margin:0;height:100%;background:#0b0626;overflow:hidden;touch-action:m
 </head>
 <body>
 <p class="sr">You are invited to the wedding of Fardin and Naseeha, January 2, 6:00 pm, at Banani DOHS.</p>
-<div id="stage" aria-hidden="true">
+<div id="view"><div id="stage" aria-hidden="true">
   <div class="l" id="sky"><img id="bg" src="assets/bg.jpg" alt=""><div id="stars"></div></div>
   <div class="l" id="clouds1"></div>
   <div class="l" id="clouds2"></div>
@@ -67,7 +68,7 @@ html,body{margin:0;height:100%;background:#0b0626;overflow:hidden;touch-action:m
   <div class="l" id="front"></div>
   <div class="l" id="ui1"><img id="title" src="assets/title.png" alt=""><div id="hearts"></div></div>
   <div class="l" id="hud"><canvas id="date" width="71" height="56"></canvas><img id="quest" src="assets/quest.png" alt=""></div>
-</div>
+</div></div>
 <button id="start" class="btn" type="button"><span class="hrt">&#9829;</span> Tap to open</button>
 <div id="ctrls"><button id="sound" class="btn" type="button" aria-pressed="true" hidden>&#9835; On</button><button id="replay" class="btn" type="button">&#8635; Replay</button></div>
 <audio id="music" src="assets/music.mp3" loop preload="auto"></audio>
@@ -218,9 +219,13 @@ function drawDate(now) {
 }
 
 // ---------- sizing ----------
-let k = 1, H = CARD_H, top0 = 0;
+let k = 1, H = CARD_H, top0 = 0, lastVW = 0, lastVH = 0, nextCheck = 0;
 function size() {
-  const vw = innerWidth, vh = innerHeight;
+  // measure the box the card is drawn in (the real visible screen), not window.innerHeight:
+  // Android Chrome can report a stale or zoomed size there
+  const box = $('#view').getBoundingClientRect(), vw = box.width, vh = box.height;
+  if (!vw || !vh) return;
+  lastVW = vw; lastVH = vh;
   if (vh / vw >= CARD_H / 1000) { k = vw / 1000; H = Math.min(vh / k, 2300); }
   else { k = vh / CARD_H; H = CARD_H; }
   top0 = (H - CARD_H) * 0.45;
@@ -235,7 +240,11 @@ function size() {
   const c = $('#ctrls').style; c.left = Math.max(12, left + 14 * k) + 'px'; c.top = Math.max(12, top + 14 * k) + 'px';
   const b = $('#start').style; b.left = left + 495 * k + 'px'; b.top = top + (563 + mid + 110) * k + 'px';
 }
-addEventListener('resize', size); size();
+addEventListener('resize', size);
+if (window.ResizeObserver) new ResizeObserver(size).observe($('#view'));
+if (window.visualViewport) visualViewport.addEventListener('resize', size);
+addEventListener('load', size); addEventListener('pageshow', size);
+size();
 
 // ---------- frame loop: camera glide (scene 1 -> 2) + pointer parallax ----------
 const S = {p: 0, mx: 0, my: 0, tx: 0, ty: 0};
@@ -261,6 +270,8 @@ function frame(now) {
   tr('#front', mx * -22, top0 + (1 - oc(seg(p, .2, 1))) * H * 1.4 + my * -12);
   if (now >= catNext) { catI = (catI + 1) % CAT_MS.length; catNext = now + CAT_MS[catI]; $('#cat').style.backgroundPositionX = -catI * 93 + 'px'; }
   drawDate(now);
+  // safety net: some Android browsers change the visible area without a resize event
+  if (now >= nextCheck) { nextCheck = now + 500; const v = $('#view').getBoundingClientRect(); if (Math.abs(v.width - lastVW) > .5 || Math.abs(v.height - lastVH) > .5) size(); }
   requestAnimationFrame(frame);
 }
 
