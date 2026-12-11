@@ -92,7 +92,7 @@ const FRONT = [
   ['bluejazz', 2, 1057, 87, 87], ['tulip', 234, 1136, 85, 85], ['bluejazz', 754, 1153, 87, 87],
   ['sunflower', 19, 1265, 84, 84], ['tree2', 876, 1218, 189, 393], ['bush4', 907, 1003, 164, 164],
   // meadow below the card, only seen on tall phone screens
-  ['sunflower', 150, 1480, 84, 84], ['bluejazz', 850, 1650, 87, 87], ['tulip', 560, 1560, 85, 85],
+  ['poppy', 150, 1480, 87, 87], ['bluejazz', 850, 1650, 87, 87], ['tulip', 560, 1560, 85, 85],
   ['poppy', 330, 1660, 87, 87], ['bush1', -40, 1720, 167, 160], ['fairyrose', 700, 1760, 87, 87],
   ['bluejazz', 70, 1930, 87, 87], ['sunflower', 880, 1980, 84, 84], ['bush3', 830, 2090, 165, 160],
   ['tulip', 260, 2040, 85, 85], ['poppy', 600, 2130, 87, 87],
@@ -184,7 +184,7 @@ function makeReels() {
       seq.push(g); last = g;
     }
     seq[spins] = ch;
-    reels.push({P, set, x, seq, spins, start, dur});
+    reels.push({P, set, x, seq, spins, start: start * .7, dur: dur * .7});
   };
   add('date', 0, LOW, 9, 0, 1300); add('date', 1, LOW, 10, 80, 1450); add('date', 2, LOW, 11, 160, 1600);
   add('date', 3, ['.'], 0, 0, 1); add('date', 4, DIG, 16, 120, 1900);
@@ -236,7 +236,8 @@ function size() {
   const mid = (H - CARD_H) / 2;
   Object.assign($('#title').style, {left: '135px', top: 438 + mid + 'px', width: '716px', height: '86px'});
   Object.assign(heartsEl.style, {position: 'absolute', left: '247px', top: 563 + mid + 'px'});
-  $('#quest').style.top = (H - 172) + 'px';
+  // quest box: centred in the grass between the couple's feet (y 1325) and the bottom of the screen
+  $('#quest').style.top = Math.min(H - 172, (top0 + 1325 + H) / 2 - 85) + 'px';
   const c = $('#ctrls').style; c.left = Math.max(12, left + 14 * k) + 'px'; c.top = Math.max(12, top + 14 * k) + 'px';
   const b = $('#start').style; b.left = left + 495 * k + 'px'; b.top = top + (563 + mid + 110) * k + 'px';
 }
@@ -333,7 +334,7 @@ async function play() {
     {opacity: 1, transform: 'translateY(0) scale(1.07,.93) rotate(0)', offset: .8},
     {opacity: 1, transform: 'none'}], {duration: reduce ? 1 : 950, easing: 'ease-out'});
   reelT0 = performance.now() - (reduce ? 1e5 : 0);
-  await wait(reduce ? 0 : 2900);
+  await wait(reduce ? 0 : 1500);
   // Scene 4: wedding arch rises out of the ground
   await anim($('#arch'), [{transform: 'translateY(102%)'}, {transform: 'translateY(-5%)', offset: .7}, {transform: 'translateY(0)'}],
     {duration: reduce ? 1 : 900, easing: 'cubic-bezier(.25,.9,.35,1)'});
